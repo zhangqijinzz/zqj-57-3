@@ -45,6 +45,7 @@ const RecipesPage: React.FC = () => {
     recipes,
     favoriteRecipeIds,
     addSharedRecipe,
+    clearRecipeNewFlag,
   } = useAppStore();
 
   const filterRecipes = useCallback(() => {
@@ -237,6 +238,9 @@ const RecipesPage: React.FC = () => {
     setShowSuccessModal(true);
 
     setTimeout(() => {
+      if (newRecipeId) {
+        clearRecipeNewFlag(newRecipeId);
+      }
       setLastSharedId('');
     }, 8000);
   };

@@ -18,23 +18,21 @@ const RecipeDetailPage: React.FC = () => {
   const router = useRouter();
   const { id } = router.params;
 
-  const {
-    recipes,
-    isLiked,
-    isFavorited,
-    getRecipeLikes,
-    toggleLike,
-    toggleFavorite,
-  } = useAppStore();
+  const recipes = useAppStore((s) => s.recipes);
+  const likedRecipeIds = useAppStore((s) => s.likedRecipeIds);
+  const favoriteRecipeIds = useAppStore((s) => s.favoriteRecipeIds);
+  const recipeLikes = useAppStore((s) => s.recipeLikes);
+  const toggleLike = useAppStore((s) => s.toggleLike);
+  const toggleFavorite = useAppStore((s) => s.toggleFavorite);
 
   const [likeLoading, setLikeLoading] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const [showRetryToast, setShowRetryToast] = useState<null | 'like' | 'favorite'>(null);
 
   const recipe = useMemo(() => recipes.find((r) => r.id === id), [recipes, id]);
-  const liked = useMemo(() => (id ? isLiked(id) : false), [id, isLiked]);
-  const favorited = useMemo(() => (id ? isFavorited(id) : false), [id, isFavorited]);
-  const likeCount = useMemo(() => (id ? getRecipeLikes(id) : 0), [id, getRecipeLikes]);
+  const liked = id ? likedRecipeIds.has(id) : false;
+  const favorited = id ? favoriteRecipeIds.has(id) : false;
+  const likeCount = id ? (recipeLikes[id] ?? 0) : 0;
 
   const recommendedRecipes = useMemo(() => {
     if (!recipe) return [];

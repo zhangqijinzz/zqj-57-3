@@ -12,9 +12,10 @@ interface RecipeCardProps {
 }
 
 const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onClick, isHighlight }) => {
-  const { isLiked, getRecipeLikes } = useAppStore();
-  const liked = isLiked(recipe.id);
-  const likeCount = getRecipeLikes(recipe.id);
+  const likedRecipeIds = useAppStore((s) => s.likedRecipeIds);
+  const recipeLikes = useAppStore((s) => s.recipeLikes);
+  const liked = likedRecipeIds.has(recipe.id);
+  const likeCount = recipeLikes[recipe.id] ?? 0;
 
   const handleClick = () => {
     console.log('[RecipeCard] 点击食谱:', recipe.id, recipe.name);

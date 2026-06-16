@@ -19,6 +19,7 @@ interface AppState {
   isFavorited: (recipeId: string) => boolean;
   getRecipeLikes: (recipeId: string) => number;
   addSharedRecipe: (recipe: Recipe) => void;
+  clearRecipeNewFlag: (recipeId: string) => void;
 }
 
 const simulateNetworkRequest = (): Promise<void> => {
@@ -121,6 +122,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       recipes: [recipe, ...state.recipes],
       recipeLikes: { ...state.recipeLikes, [recipe.id]: recipe.likes },
+    });
+  },
+
+  clearRecipeNewFlag: (recipeId: string) => {
+    const state = get();
+    set({
+      recipes: state.recipes.map((r) =>
+        r.id === recipeId ? { ...r, isNew: false } : r
+      ),
     });
   },
 }));
