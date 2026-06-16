@@ -89,11 +89,27 @@
     position: absolute;
     top: $spacing-md;
     right: $spacing-md;
-    font-size: $font-size-xs;
+    display: flex;
+    align-items: center;
     padding: 6rpx 12rpx;
     border-radius: $radius-xs;
     background: rgba(0, 0, 0, 0.6);
-    color: $color-text-white;
+    transition: all $transition-fast;
+
+    &.liked {
+      background: rgba(#EF4444, 0.9);
+    }
+
+    .likesIcon {
+      font-size: $font-size-xs;
+      margin-right: 4rpx;
+    }
+
+    .likesCount {
+      font-size: $font-size-xs;
+      color: $color-text-white;
+      font-weight: $font-weight-medium;
+    }
   }
 }
 

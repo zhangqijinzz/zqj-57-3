@@ -118,6 +118,23 @@
       border-color: $color-warning;
     }
 
+    &.favoritesTab {
+      .favCount {
+        font-size: $font-size-xs;
+        opacity: 0.8;
+      }
+    }
+
+    &.active.favoritesActive {
+      background: linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%);
+      border-color: #F59E0B;
+
+      .tabIcon,
+      .tabLabel {
+        color: $color-text-white;
+      }
+    }
+
     &:active {
       transform: scale(0.95);
     }

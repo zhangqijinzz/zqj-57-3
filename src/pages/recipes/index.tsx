@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, Button, ScrollView, Input, Image } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
 import styles from './index.module.scss';
 import RecipeCard from '@/components/RecipeCard';
-import { recipes } from '@/data/recipes';
 import { useAppStore } from '@/store/useAppStore';
 import type { Recipe, NightShiftStage } from '@/types';
 
@@ -32,18 +31,28 @@ const stageTips: Record<NightShiftStage, string> = {
 const RecipesPage: React.FC = () => {
   const [activeStage, setActiveStage] = useState<NightShiftStage | 'all'>('all');
   const [activeCategory, setActiveCategory] = useState<string>('all');
-  const [filteredRecipes, setFilteredRecipes] = useState<Recipe[]>(recipes);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [filteredRecipes, setFilteredRecipes] = useState<Recipe[]>([]);
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareDescription, setShareDescription] = useState('');
   const [shareImage, setShareImage] = useState<string>('');
-  const [localRecipes, setLocalRecipes] = useState<Recipe[]>(recipes);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [lastSharedId, setLastSharedId] = useState<string>('');
   const [switchInfo, setSwitchInfo] = useState<{ stage: string; category: string } | null>(null);
-  const { currentStage, stageLabels } = useAppStore();
+  const {
+    currentStage,
+    stageLabels,
+    recipes,
+    favoriteRecipeIds,
+    addSharedRecipe,
+  } = useAppStore();
 
   const filterRecipes = useCallback(() => {
-    let filtered = localRecipes;
+    let filtered = recipes;
+
+    if (showFavoritesOnly) {
+      filtered = filtered.filter((r) => favoriteRecipeIds.has(r.id));
+    }
 
     if (activeCategory !== 'all') {
       filtered = filtered.filter((r) => r.category === activeCategory);
@@ -58,11 +67,13 @@ const RecipesPage: React.FC = () => {
       activeStage,
       '分类:',
       activeCategory,
+      '仅收藏:',
+      showFavoritesOnly,
       '数量:',
       filtered.length
     );
     setFilteredRecipes(filtered);
-  }, [activeStage, activeCategory, localRecipes]);
+  }, [activeStage, activeCategory, recipes, showFavoritesOnly, favoriteRecipeIds]);
 
   useEffect(() => {
     filterRecipes();
@@ -70,6 +81,7 @@ const RecipesPage: React.FC = () => {
 
   useDidShow(() => {
     console.log('[RecipesPage] 页面显示');
+    filterRecipes();
   });
 
   const handleStageClick = (stage: NightShiftStage | 'all') => {
@@ -80,6 +92,11 @@ const RecipesPage: React.FC = () => {
   const handleCategoryClick = (category: string) => {
     console.log('[RecipesPage] 点击分类:', category);
     setActiveCategory(category);
+  };
+
+  const handleFavoritesToggle = () => {
+    console.log('[RecipesPage] 切换收藏筛选:', !showFavoritesOnly);
+    setShowFavoritesOnly((prev) => !prev);
   };
 
   const handleRecipeClick = (recipe: Recipe) => {
@@ -176,9 +193,7 @@ const RecipesPage: React.FC = () => {
 
     const newRecipeId = sharedRecipe.id;
     setLastSharedId(newRecipeId);
-
-    const updatedRecipes = localRecipes.map((r) => ({ ...r, isNew: false }));
-    setLocalRecipes([sharedRecipe, ...updatedRecipes]);
+    addSharedRecipe(sharedRecipe);
 
     let stageSwitched = false;
     let categorySwitched = false;
@@ -193,6 +208,10 @@ const RecipesPage: React.FC = () => {
     if (activeCategory !== 'all' && activeCategory !== 'energy') {
       targetCategory = 'all';
       categorySwitched = true;
+    }
+
+    if (showFavoritesOnly) {
+      setShowFavoritesOnly(false);
     }
 
     if (stageSwitched || categorySwitched) {
@@ -218,9 +237,6 @@ const RecipesPage: React.FC = () => {
     setShowSuccessModal(true);
 
     setTimeout(() => {
-      setLocalRecipes((prev) =>
-        prev.map((r) => (r.id === newRecipeId ? { ...r, isNew: false } : r))
-      );
       setLastSharedId('');
     }, 8000);
   };
@@ -250,11 +266,16 @@ const RecipesPage: React.FC = () => {
   }, []);
 
   const getStageTip = (): string => {
+    if (showFavoritesOnly) {
+      return '⭐ 展示你收藏的所有食谱';
+    }
     if (activeStage === 'all') {
       return '💡 选择当前夜班阶段，为你推荐最合适的食谱';
     }
     return stageTips[activeStage];
   };
+
+  const favoriteCount = useMemo(() => favoriteRecipeIds.size, [favoriteRecipeIds]);
 
   return (
     <ScrollView className={styles.page} scrollY>
@@ -296,8 +317,8 @@ const RecipesPage: React.FC = () => {
             key={category.type}
             className={classnames(
               styles.tabItem,
-              activeCategory === category.type && styles.active,
-              activeCategory === category.type && styles[category.type]
+              activeCategory === category.type && !showFavoritesOnly && styles.active,
+              activeCategory === category.type && !showFavoritesOnly && styles[category.type]
             )}
             onClick={() => handleCategoryClick(category.type)}
           >
@@ -305,6 +326,23 @@ const RecipesPage: React.FC = () => {
             <Text className={styles.tabLabel}>{category.label}</Text>
           </View>
         ))}
+        <View
+          className={classnames(
+            styles.tabItem,
+            styles.favoritesTab,
+            showFavoritesOnly && styles.active,
+            showFavoritesOnly && styles.favoritesActive
+          )}
+          onClick={handleFavoritesToggle}
+        >
+          <Text className={styles.tabIcon}>{showFavoritesOnly ? '⭐' : '☆'}</Text>
+          <Text className={styles.tabLabel}>
+            我的收藏
+            {favoriteCount > 0 && (
+              <Text className={styles.favCount}> ({favoriteCount})</Text>
+            )}
+          </Text>
+        </View>
       </ScrollView>
 
       <View className={styles.tipCard}>
@@ -326,9 +364,15 @@ const RecipesPage: React.FC = () => {
           ))
         ) : (
           <View className={styles.emptyState}>
-            <Text className={styles.emoji}>🍽️</Text>
-            <Text className={styles.title}>暂无食谱</Text>
-            <Text className={styles.desc}>该条件下暂时没有推荐食谱</Text>
+            <Text className={styles.emoji}>{showFavoritesOnly ? '⭐' : '🍽️'}</Text>
+            <Text className={styles.title}>
+              {showFavoritesOnly ? '还没有收藏' : '暂无食谱'}
+            </Text>
+            <Text className={styles.desc}>
+              {showFavoritesOnly
+                ? '点击食谱详情页的收藏按钮，收藏你喜欢的食谱'
+                : '该条件下暂时没有推荐食谱'}
+            </Text>
           </View>
         )}
       </View>

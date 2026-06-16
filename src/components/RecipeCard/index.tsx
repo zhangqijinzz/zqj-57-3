@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import classnames from 'classnames';
 import styles from './index.module.scss';
+import { useAppStore } from '@/store/useAppStore';
 import type { Recipe } from '@/types';
 
 interface RecipeCardProps {
@@ -11,6 +12,10 @@ interface RecipeCardProps {
 }
 
 const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onClick, isHighlight }) => {
+  const { isLiked, getRecipeLikes } = useAppStore();
+  const liked = isLiked(recipe.id);
+  const likeCount = getRecipeLikes(recipe.id);
+
   const handleClick = () => {
     console.log('[RecipeCard] 点击食谱:', recipe.id, recipe.name);
     onClick?.(recipe);
@@ -35,7 +40,10 @@ const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onClick, isHighlight })
             <Text className={styles.newBadgeText}>NEW</Text>
           </View>
         )}
-        <Text className={styles.likes}>❤️ {recipe.likes}</Text>
+        <View className={classnames(styles.likes, liked && styles.liked)}>
+          <Text className={styles.likesIcon}>{liked ? '❤️' : '🤍'}</Text>
+          <Text className={styles.likesCount}>{likeCount}</Text>
+        </View>
       </View>
       <View className={styles.content}>
         <Text className={styles.name}>{recipe.name}</Text>
